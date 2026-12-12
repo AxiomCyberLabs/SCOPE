@@ -120,7 +120,7 @@ def test_engine_check_failure_reports_unknown_not_a_confirmed_high_risk(monkeypa
     monkeypatch.setattr(engine_module, "check_browser_policy", lambda: [])
     monkeypatch.setattr(engine_module, "check_dns_policy", lambda: [])
     monkeypatch.setattr(engine_module, "check_system_context", lambda: [])
-    monkeypatch.setattr(engine_module.linux_posture, "check_linux_posture", lambda: [])
+    monkeypatch.setattr(engine_module, "check_linux_posture", lambda: [])
     monkeypatch.setattr(engine_module, "check_chromium_policy", lambda: [])
 
     findings, alerts = AuditEngine(DummyLogger()).run()
