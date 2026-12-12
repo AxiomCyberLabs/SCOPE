@@ -36,4 +36,4 @@ the supplied wordmark paths for the product name in graphics.
 The vectors in this directory are editable. The multi-size Windows icon in
 `packaging/scope.ico` is the frozen executable's icon source.
 
-The repository banners and LinkedIn project card use a flat focus mark. Run "python docs/brand/render_banners.py" on Windows with Pillow to regenerate the PNG files.
+The repository banners and LinkedIn project card use a crop of the dashboard screenshot. Run "python docs/brand/render_banners.py" on Windows with Pillow to regenerate the PNG files.
