@@ -118,7 +118,7 @@ class AuditEngine:
                 if progress:
                     progress(completed, len(checks))
         finally:
-            pool.shutdown(wait=not self.cancelled(), cancel_futures=self.cancelled())
+            pool.shutdown(wait=not self.cancelled())
         if self.cancelled():
             self.last_duration_ms = round((time.monotonic() - started) * 1000)
             return [], []

@@ -4,7 +4,7 @@ import hashlib
 import json
 import platform
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from koaf import __version__
 from koaf.assessment import effective_outcome, primary_controls, summarize_coverage
@@ -50,7 +50,7 @@ def build_report(
         "version": __version__,
         "mode": "audit",
         "run_id": run_id or "",
-        "generated_at": generated_at or datetime.now(UTC).isoformat(),
+        "generated_at": generated_at or datetime.now(timezone.utc).isoformat(),
         "duration_ms": max(0, duration_ms),
         "catalog_version": CATALOG_VERSION,
         "state_digest": state_digest(findings),
