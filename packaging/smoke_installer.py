@@ -117,9 +117,10 @@ def _process_parents() -> dict[int, int]:
 
 
 def _process_cleanup_ids(window_pids: set[int], install_dir: Path) -> set[int]:
-    # The window belongs to the extracted one-file child process. Include its
-    # bootloader parent and any descendants so cleanup targets the exact
-    # process tree that the shortcut launched.
+    # The window belongs to the extracted one-file child process. Include
+    # only its bootloader parent when that parent is the installed GUI. Do
+    # not walk descendants broadly. Collector subprocesses can be siblings
+    # under a shared parent and are not part of the installed GUI tree.
     parents = _process_parents()
     cleanup = set(window_pids)
     installed_exe = str(install_dir / "scope-windows-x64.exe").casefold()
@@ -132,13 +133,6 @@ def _process_cleanup_ids(window_pids: set[int], install_dir: Path) -> set[int]:
             and image.casefold() == installed_exe
         ):
             cleanup.add(parent)
-    changed = True
-    while changed:
-        changed = False
-        for pid, parent in parents.items():
-            if parent in cleanup and pid not in cleanup:
-                cleanup.add(pid)
-                changed = True
     return cleanup
 
 
@@ -198,7 +192,20 @@ def _stop_processes(pids: set[int], install_dir: Path) -> None:
                 ["taskkill", "/PID", str(pid), "/T", "/F"],
                 capture_output=True, timeout=15, check=False,
             )
-        alive = _wait_for_processes_exit(targets, timeout=15)
+        # Re-check only the two process kinds that can hold the installed
+        # executable. Child collector processes are not GUI blockers.
+        gui_exe = str(install_dir / "scope-windows-x64.exe").casefold()
+        meipath_exe = "scope-windows-x64.exe"
+        remaining = []
+        for pid in alive:
+            image = _process_image_path(pid)
+            if image is None:
+                remaining.append(pid)
+            elif image.casefold() == gui_exe or image.casefold().endswith(
+                "\\" + meipath_exe
+            ) and "\\_mei" in image.casefold():
+                remaining.append(pid)
+        alive = _wait_for_processes_exit(set(remaining), timeout=15) if remaining else []
     if alive:
         raise AssertionError(f"Installed SCOPE processes remained: {alive}")
 
