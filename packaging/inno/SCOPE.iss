@@ -65,4 +65,4 @@ Name: "{autodesktop}\SCOPE"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopic
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch SCOPE"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-Type: dirifempty; Name: "{app}"
+Type: filesandordirs; Name: "{app}"
