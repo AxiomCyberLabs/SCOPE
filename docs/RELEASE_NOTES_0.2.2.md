@@ -24,5 +24,5 @@ signing policy before running it. Publication requires valid, timestamped
 Authenticode signatures. External lookups are opt-in. Reports describe observed
 settings and may contain unknown results.
 
-See the [code signing policy](https://github.com/CipherGreyLabs/SCOPE/blob/main/docs/CODE_SIGNING.md)
-and [security notes](https://github.com/CipherGreyLabs/SCOPE/blob/main/SECURITY.md).
+See the [code signing policy](https://github.com/AxiomCyberLabs/SCOPE/blob/main/docs/CODE_SIGNING.md)
+and [security notes](https://github.com/AxiomCyberLabs/SCOPE/blob/main/SECURITY.md).

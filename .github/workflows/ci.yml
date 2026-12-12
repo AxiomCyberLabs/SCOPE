@@ -85,7 +85,7 @@ jobs:
           "$RUNNER_TEMP/scope-wheel/bin/python" -m pip install --no-deps dist/*.whl
           "$RUNNER_TEMP/scope-wheel/bin/scope" --version
           "$RUNNER_TEMP/scope-wheel/bin/scope" --audit --json --redact > "$RUNNER_TEMP/scope-report.json"
-          "$RUNNER_TEMP/scope-wheel/bin/python" -c "import json, os; from pathlib import Path; r=json.loads((Path(os.environ['RUNNER_TEMP'])/'scope-report.json').read_text()); assert r['tool']=='SCOPE' and r['redacted'] and r['schema_version']=='1.0'; assert r['assessment']['total_controls']>0"
+          "$RUNNER_TEMP/scope-wheel/bin/python" -c "import json, os; from pathlib import Path; r=json.loads((Path(os.environ['RUNNER_TEMP'])/'scope-report.json').read_text()); assert r['tool']=='SCOPE' and r['redacted'] and r['schema_version']=='1.1'; assert r['assessment']['total_controls']>0"
 
       - name: Audit Python dependencies
         # Audit only this project's dependency graph. Auditing the complete
