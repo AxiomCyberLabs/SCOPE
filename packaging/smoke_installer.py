@@ -35,6 +35,26 @@ def _wait_for_install_removal(path: Path, timeout: float) -> None:
     raise AssertionError(f"Installed files remain: {remaining}")
 
 
+def _stop_installed_processes(path: Path) -> None:
+    script = (
+        "Get-CimInstance Win32_Process | "
+        "Where-Object { $_.ExecutablePath -eq "
+        "(Join-Path $env:SCOPE_INSTALL_DIR 'scope-windows-x64.exe') } | "
+        "Select-Object -ExpandProperty ProcessId"
+    )
+    env = {**os.environ, "SCOPE_INSTALL_DIR": str(path)}
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True, text=True, timeout=30, check=False, env=env,
+    )
+    for line in result.stdout.splitlines():
+        if line.strip().isdigit():
+            subprocess.run(
+                ["taskkill", "/PID", line.strip(), "/T", "/F"],
+                capture_output=True, timeout=15, check=False,
+            )
+
+
 def main() -> None:
     installer = str(Path(sys.argv[1]).resolve())
     install_dir = Path(tempfile.mkdtemp(prefix="SCOPE Installation "))
@@ -79,6 +99,7 @@ def main() -> None:
         while _windows() and time.monotonic() < deadline:
             time.sleep(0.25)
         assert not _windows(), "SCOPE window remained open before uninstall"
+        _stop_installed_processes(install_dir)
 
         uninstaller = install_dir / "unins000.exe"
         assert uninstaller.is_file()
