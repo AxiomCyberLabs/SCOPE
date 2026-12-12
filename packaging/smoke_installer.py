@@ -44,9 +44,14 @@ def _stop_installed_processes(path: Path) -> None:
     )
     env = {**os.environ, "SCOPE_INSTALL_DIR": str(path)}
     result = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        [
+            "powershell.exe", "-NoProfile", "-NonInteractive",
+            "-ExecutionPolicy", "RemoteSigned", "-Command", script,
+        ],
         capture_output=True, text=True, timeout=30, check=False, env=env,
     )
+    if result.returncode != 0 or not result.stdout.strip():
+        raise AssertionError("Installed GUI process was not found for cleanup")
     for line in result.stdout.splitlines():
         if line.strip().isdigit():
             subprocess.run(
