@@ -37,11 +37,11 @@ category, severity and control outcome. The screenshot uses fictional data.
 
 **Tile icon** `StoreIcon.png` (300 × 300).
 
-**Privacy policy** https://github.com/CipherGreyLabs/SCOPE/blob/main/docs/store/PRIVACY.md
+**Privacy policy** https://github.com/AxiomCyberLabs/SCOPE/blob/main/docs/store/PRIVACY.md
 
-**Support** https://github.com/CipherGreyLabs/SCOPE/issues
+**Support** https://github.com/AxiomCyberLabs/SCOPE/issues
 
-**Website** https://github.com/CipherGreyLabs/SCOPE
+**Website** https://github.com/AxiomCyberLabs/SCOPE
 
 **Certification notes** SCOPE uses the restricted `runFullTrust` capability
 to run its desktop launcher, start read-only Windows PowerShell collectors,

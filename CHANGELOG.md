@@ -1,6 +1,16 @@
 # Changelog
 
-## v0.2.1 (unreleased)
+## v0.2.2 (unreleased)
+
+- Add report run identity, timestamps, duration, catalog version, state digest and collector-error metadata.
+- Add explicit JSON output files, collector-group selection and a two-report comparison command.
+- Add structured reason codes and collector metadata to all findings.
+- Run independent collectors concurrently with a bounded pool and cancel dashboard audits on session close.
+- Add 14 controls covering system context, Windows and Linux posture and Chromium policy.
+- Add dashboard session countdown, inactivity-based reveal hiding and drag-and-drop baseline import.
+- Use AxiomCyberLabs as the public publisher across packaging and distribution manifests.
+
+## v0.2.1 (qualified candidate)
 
 - Treat conflicting collector observations as unknown and require matching
   control catalogs for dashboard baseline imports.

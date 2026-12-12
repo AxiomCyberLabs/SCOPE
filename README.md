@@ -7,7 +7,7 @@
   <img src="docs/brand/github-readme.png" alt="SCOPE by AxiomCyberLabs. Read-only security and privacy assessment for Windows and Linux.">
 </picture>
 
-SCOPE is a read-only security and privacy assessment tool for Windows and Linux. It is intended for security practitioners, IT administrators and anyone reviewing their own workstation. Use it to spot DNS or browser policy drift, review endpoint settings, and compare two local assessments. Its 35 controls span both platforms. Each run distinguishes observed settings, unavailable evidence and controls that do not apply.
+SCOPE is a read-only security and privacy assessment tool for Windows and Linux. It is intended for security practitioners, IT administrators and anyone reviewing their own workstation. Use it to spot DNS or browser policy drift, review endpoint settings, and compare two local assessments. Its 49 controls span both platforms. Each run distinguishes observed settings, unavailable evidence and controls that do not apply.
 
 ## Dashboard
 
@@ -17,14 +17,14 @@ The dashboard screenshot shows the running application with fictional test findi
 
 ## Available now · v0.2.0 Public Preview
 
-Download the [v0.2.0 Public Preview](https://github.com/CipherGreyLabs/SCOPE/releases/tag/v0.2.0). It includes a Windows x64 command-line executable and Python distributions for Windows and Linux.
+Download the [v0.2.0 Public Preview](https://github.com/AxiomCyberLabs/SCOPE/releases/tag/v0.2.0). It includes a Windows x64 command-line executable and Python distributions for Windows and Linux.
 
 - **Windows x64:** The unsigned preview executable requires explicit commands. Double-clicking it closes the console without opening the dashboard. See the [Windows guide](docs/WINDOWS.md) for the exact commands and checksum instructions.
 - **Windows or Linux with Python 3.10+:** Download the wheel and verify it against `SHA256SUMS-python`. In an active virtual environment, run `python -m pip install scope_assessment-0.2.0-py3-none-any.whl`, then `scope --audit` for terminal output or `scope --gui --redact` for the local dashboard. The legacy `koaf` command still works. The package is distributed through GitHub Releases.
 
-## Upcoming · v0.2.1
+## Upcoming · v0.2.2
 
-v0.2.1 is unreleased. The [Python preview installation instructions](docs/RELEASE_NOTES_PYTHON_0.2.1.md) cover Windows and Linux when the wheel becomes available.
+v0.2.2 is unreleased. The [Python preview installation instructions](docs/RELEASE_NOTES_PYTHON_0.2.2.md) cover Windows and Linux when the wheel becomes available.
 
 The standalone Windows candidate adds a desktop launcher, a per-user installer, and a separate console executable. Publication requires trusted, timestamped Authenticode signatures and release qualification. See the [changelog](CHANGELOG.md) and [code signing policy](docs/CODE_SIGNING.md).
 
@@ -55,9 +55,11 @@ Run SCOPE as an ordinary user. Some Windows cmdlets require additional permissio
 - External requests to ipify and ipinfo require `--external`. These services receive the IP address visible to them; the system's proxy settings may affect the observation.
 - No reports or logs are written automatically. `--log-file` enables local diagnostics; Windows creates a new log with an explicit user and SYSTEM access list. Linux uses a no-follow file handle.
 - Use `--strict` in CLI automation to return exit 3 for selected unknown controls or no evaluated controls, or exit 4 for review/fail outcomes (takes precedence). Default exit behavior is unchanged.
+- Use `--output PATH` to write a JSON report to a file, `--groups LIST` to select collector groups, and `--compare BASELINE CURRENT` to compare two exported reports.
 - Control IDs, outcomes and execution states are included in JSON. Coverage separates selected, attempted, observed and evaluated controls from opt-outs. The legacy applicable-control totals are retained. Correlation notes are not counted as separate risks.
 - Run another audit from the dashboard. Progress is measured by completed check groups. The last report remains visible during the audit. The last ten summaries and the most recent control-state comparison stay in memory; no report is saved automatically.
 - Save a redacted JSON report and select it as a baseline in a later dashboard session. Only recognized control states are retained in the page. Reports must have matching platform and external-check scope.
+- Drag a redacted baseline report onto the comparison heading, or use the file picker. Revealed values are hidden again after two minutes of inactivity.
 - The dashboard supports search, filters by severity, outcome and execution state, coverage by category, JSON export and printing to PDF.
 
 Endpoint checks compare selected settings with reference values. A pass applies only to that setting, not the entire system. SCOPE does not modify system settings or establish that a VPN, DNS configuration or browser policy provides anonymity. Firefox checks report stored preferences, not live policy. Provider classification is heuristic.

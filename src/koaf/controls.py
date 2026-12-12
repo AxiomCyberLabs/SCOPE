@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from koaf.models import CheckOutcome, ExecutionState, Finding, Severity
+from koaf.models import CheckOutcome, ExecutionState, Finding, ReasonCode, Severity
 
 
 @dataclass(frozen=True)
@@ -10,6 +10,13 @@ class Control:
     id: str
     category: str
     title: str
+    collector: str = ""
+    source: str = ""
+    evidence_type: str = "configuration"
+    limitation: str = ""
+
+
+CATALOG_VERSION = "2"
 
 
 CATALOG = {
@@ -68,7 +75,146 @@ CATALOG = {
         Control("WIN-002", "Endpoint", "Microsoft Defender status"),
         Control("WIN-003", "Endpoint", "BitLocker protection"),
     ),
+    "system_context": (
+        Control(
+            "NET-004",
+            "Network",
+            "Proxy configuration",
+            "system_context",
+            "system proxy settings",
+            "configuration",
+            "Configured proxy values do not prove how each application routes traffic.",
+        ),
+        Control(
+            "NET-005",
+            "Network",
+            "Time synchronization",
+            "system_context",
+            "system clock service",
+            "configuration",
+            "A synchronized clock does not prove timestamp accuracy.",
+        ),
+    ),
+    "windows_posture": (
+        Control(
+            "WIN-007",
+            "Endpoint",
+            "Defender tamper protection",
+            "windows_posture",
+            "Windows PowerShell",
+            "configuration",
+            "Tamper Protection state does not prove protection-policy effectiveness.",
+        ),
+        Control(
+            "WIN-008",
+            "Endpoint",
+            "Defender attack surface reduction rules",
+            "windows_posture",
+            "Windows PowerShell",
+            "configuration",
+            "Rule modes do not prove that the required exclusions are correct.",
+        ),
+        Control(
+            "WIN-009",
+            "Endpoint",
+            "Windows exploit mitigations",
+            "windows_posture",
+            "Windows PowerShell",
+            "configuration",
+            "Process mitigations do not prove protection for every application.",
+        ),
+        Control(
+            "WIN-010",
+            "Endpoint",
+            "TPM availability",
+            "windows_posture",
+            "Windows PowerShell",
+            "configuration",
+            "TPM presence does not prove measured-boot coverage.",
+        ),
+        Control(
+            "WIN-011",
+            "Endpoint",
+            "Windows Update service state",
+            "windows_posture",
+            "Windows PowerShell",
+            "configuration",
+            "Service state does not prove update recency.",
+        ),
+    ),
+    "linux_posture": (
+        Control(
+            "LNX-006",
+            "Endpoint",
+            "Disk encryption",
+            "linux_posture",
+            "blkid and cryptsetup",
+            "configuration",
+            "A LUKS header does not prove that every volume is encrypted or backed up.",
+        ),
+        Control(
+            "LNX-007",
+            "Endpoint",
+            "SSH configuration",
+            "linux_posture",
+            "sshd effective configuration",
+            "configuration",
+            "Effective SSH settings do not prove key hygiene or network exposure.",
+        ),
+        Control(
+            "LNX-008",
+            "Endpoint",
+            "Secure Boot",
+            "linux_posture",
+            "kernel lockdown",
+            "configuration",
+            "Kernel lockdown does not prove firmware policy completeness.",
+        ),
+        Control(
+            "LNX-009",
+            "Endpoint",
+            "Yama ptrace scope",
+            "linux_posture",
+            "procfs",
+            "configuration",
+            "Ptrace scope limits one debugging path and is not a sandbox.",
+        ),
+        Control(
+            "LNX-010",
+            "Endpoint",
+            "Performance monitoring restriction",
+            "linux_posture",
+            "procfs",
+            "configuration",
+            "The perf restriction does not cover every profiling interface.",
+        ),
+        Control(
+            "LNX-011",
+            "Endpoint",
+            "Unprivileged BPF",
+            "linux_posture",
+            "procfs",
+            "configuration",
+            "The BPF setting does not prove verifier correctness for loaded programs.",
+        ),
+    ),
+    "chromium_policy": (
+        Control(
+            "BRW-013",
+            "Browser",
+            "Chromium selected policy",
+            "chromium_policy",
+            "local Chromium policy",
+            "configuration",
+            "Selected policy keys do not prove effective browser enforcement.",
+        ),
+    ),
 }
+
+for _group, _controls in CATALOG.items():
+    CATALOG[_group] = tuple(
+        replace(control, collector=control.collector or _group) for control in _controls
+    )
 
 # Legacy collector labels are normalized at the boundary, not by the renderer.
 _ALIASES = {
@@ -98,17 +244,29 @@ def resolve_observations(findings: list[Finding]) -> list[Finding]:
             control = _CONTROLS.get(key, Control(key, "Engine", "Unrecognized control"))
             selected = result[index].selected or finding.selected
             result[index] = Finding(
-                control.category, control.title, "Conflicting collector results", Severity.INFO,
+                control.category,
+                control.title,
+                "Conflicting collector results",
+                Severity.INFO,
                 "The collector returned inconsistent observations for this control.",
-                outcome=CheckOutcome.UNKNOWN, control_id=key, selected=selected,
+                outcome=CheckOutcome.UNKNOWN,
+                control_id=key,
+                selected=selected,
                 execution=ExecutionState.ERROR if selected else ExecutionState.SKIPPED,
+                reason_code=ReasonCode.COLLECTOR_CONFLICT,
+                collector=control.collector,
+                evidence_type=control.evidence_type,
             )
     return result
 
 
 def normalize_group(
-    group: str, findings: list[Finding], *,
-    skipped: bool = False, failed: bool = False, applicable: bool = True,
+    group: str,
+    findings: list[Finding],
+    *,
+    skipped: bool = False,
+    failed: bool = False,
+    applicable: bool = True,
 ) -> list[Finding]:
     controls = CATALOG[group]
     by_title = {item.title: item.id for item in controls}
@@ -119,18 +277,38 @@ def normalize_group(
         key = finding.control_id or by_title.get(finding.title) or _ALIASES.get(finding.title)
         if key in valid:
             selected = applicable and not skipped and finding.selected
-            observations.append(replace(
-                finding, control_id=key, selected=selected,
-                execution=ExecutionState.SKIPPED if skipped else finding.execution,
-            ))
+            observations.append(
+                replace(
+                    finding,
+                    control_id=key,
+                    selected=selected,
+                    execution=ExecutionState.SKIPPED if skipped else finding.execution,
+                    collector=finding.collector or CATALOG[group][0].collector,
+                    evidence_type=finding.evidence_type or _CONTROLS[key].evidence_type,
+                    reason_code=(
+                        ReasonCode.NOT_SELECTED if skipped or not selected else finding.reason_code
+                    ),
+                )
+            )
         else:
-            diagnostics.append(replace(
-                finding, category="Engine", control_id="", severity=Severity.INFO,
-                title="Unexpected collector result", status="Unrecognized control",
-                details="The collector returned a result outside its control catalog.",
-                evidence="", outcome=CheckOutcome.UNKNOWN, execution=ExecutionState.ERROR,
-                selected=False,
-            ))
+            diagnostics.append(
+                replace(
+                    finding,
+                    category="Engine",
+                    control_id="",
+                    severity=Severity.INFO,
+                    title="Unexpected collector result",
+                    status="Unrecognized control",
+                    details="The collector returned a result outside its control catalog.",
+                    evidence="",
+                    outcome=CheckOutcome.UNKNOWN,
+                    execution=ExecutionState.ERROR,
+                    selected=False,
+                    reason_code=ReasonCode.VALUE_UNRECOGNIZED,
+                    collector=group,
+                    evidence_type="diagnostic",
+                )
+            )
     found = {finding.control_id: finding for finding in resolve_observations(observations)}
     result = []
     for control in controls:
@@ -138,18 +316,43 @@ def normalize_group(
             result.append(found[control.id])
             continue
         execution = (
-            ExecutionState.NOT_APPLICABLE if not applicable else
-            ExecutionState.ERROR if failed else ExecutionState.SKIPPED
+            ExecutionState.NOT_APPLICABLE
+            if not applicable
+            else ExecutionState.ERROR
+            if failed
+            else ExecutionState.SKIPPED
         )
         reason = (
-            "Not applicable on this platform" if not applicable else
-            "Collector failed" if failed else
-            "Not selected" if skipped else "No observation returned"
+            "Not applicable on this platform"
+            if not applicable
+            else "Collector failed"
+            if failed
+            else "Not selected"
+            if skipped
+            else "No observation returned"
         )
-        result.append(Finding(
-            control.category, control.title, reason, Severity.INFO,
-            "No conclusion can be drawn from an unassessed control.",
-            outcome=CheckOutcome.UNKNOWN, control_id=control.id, execution=execution,
-            selected=applicable and not skipped,
-        ))
+        result.append(
+            Finding(
+                control.category,
+                control.title,
+                reason,
+                Severity.INFO,
+                "No conclusion can be drawn from an unassessed control.",
+                outcome=CheckOutcome.UNKNOWN,
+                control_id=control.id,
+                execution=execution,
+                selected=applicable and not skipped,
+                reason_code=(
+                    ReasonCode.NOT_APPLICABLE
+                    if not applicable
+                    else ReasonCode.COLLECTOR_FAILED
+                    if failed
+                    else ReasonCode.NOT_SELECTED
+                    if skipped
+                    else ReasonCode.NO_OBSERVATION
+                ),
+                collector=control.collector,
+                evidence_type=control.evidence_type,
+            )
+        )
     return result + diagnostics

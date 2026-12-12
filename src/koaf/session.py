@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import uuid
 from collections import deque
 from collections.abc import Callable
 
@@ -12,17 +13,21 @@ from koaf.models import Finding
 from koaf.report import build_report
 
 Progress = Callable[[int, int], None]
-Runner = Callable[[Progress], tuple[list[Finding], list[Finding]]]
+Runner = Callable[[Progress, threading.Event], tuple[list[Finding], list[Finding]]]
 _IDS = {control.id for group in CATALOG.values() for control in group}
 
 
-def _snapshot(findings: list[Finding]) -> dict[str, tuple[str, str, str]]:
+def _snapshot(findings: list[Finding]) -> dict[str, tuple[str, str, str, bool, str]]:
     """Retain control states, never status text, evidence or identifiers."""
     result = {}
     for item in resolve_observations(findings):
         if item.control_id in _IDS:
             result[item.control_id] = (
-                effective_outcome(item).value, item.severity.value, item.execution.value,
+                effective_outcome(item).value,
+                item.severity.value,
+                item.execution.value,
+                item.selected,
+                item.reason_code.value,
             )
     return result
 
@@ -33,7 +38,13 @@ def compare_controls(before: list[Finding], after: list[Finding]) -> list[dict]:
     def state(values):
         if values is None:
             return None
-        return dict(zip(("outcome", "severity", "execution"), values, strict=True))
+        return dict(
+            zip(
+                ("outcome", "severity", "execution", "selected", "reason_code"),
+                values,
+                strict=True,
+            )
+        )
 
     return [
         {"control_id": cid, "before": state(old.get(cid)), "after": state(new.get(cid))}
@@ -48,6 +59,7 @@ class AuditSession:
     ):
         self._lock = threading.Lock()
         self._runner = runner
+        self._cancel_event = threading.Event()
         self._closed = False
         self._locked = redaction_locked
         self._findings = self._protect(findings)
@@ -58,6 +70,8 @@ class AuditSession:
         self._revision = 1
         self._changes: list[dict] = []
         self._history: deque[dict] = deque(maxlen=10)
+        self._run_id = uuid.uuid4().hex
+        self._duration_ms = 0
         self._remember()
 
     def _protect(self, items: list[Finding]) -> list[Finding]:
@@ -66,7 +80,10 @@ class AuditSession:
         ]
 
     def _remember(self) -> None:
-        report = build_report(self._findings, [], redact=True)
+        report = build_report(
+            self._findings, [], redact=True,
+            run_id=self._run_id, duration_ms=self._duration_ms,
+        )
         coverage = report["assessment"]
         self._history.append({
             "revision": self._revision,
@@ -80,7 +97,11 @@ class AuditSession:
         with self._lock:
             return {
                 **build_report(
-                    self._findings, self._alerts, redact=redact or self._locked or self._closed,
+                    self._findings,
+                    self._alerts,
+                    redact=redact or self._locked or self._closed,
+                    run_id=self._run_id,
+                    duration_ms=self._duration_ms,
                 ),
                 "audit": {
                     "state": self._state, "completed": self._completed,
@@ -93,6 +114,7 @@ class AuditSession:
 
     def close(self) -> None:
         """Drop retained report references and reject late results."""
+        self._cancel_event.set()
         with self._lock:
             self._closed = True
             self._runner = None
@@ -109,6 +131,9 @@ class AuditSession:
                 return False
             self._state = "running"
             self._completed = self._total = 0
+            self._cancel_event = threading.Event()
+            self._run_id = uuid.uuid4().hex
+            self._duration_ms = 0
             try:
                 threading.Thread(target=self._run, daemon=True).start()
             except RuntimeError:
@@ -128,10 +153,13 @@ class AuditSession:
                 runner = self._runner
                 if self._closed or runner is None:
                     return
-            findings, alerts = runner(self._progress)
+            cancel = self._cancel_event
+            findings, alerts = runner(self._progress, cancel)
+            if cancel.is_set():
+                return
             findings, alerts = self._protect(findings), self._protect(alerts)
             with self._lock:
-                if self._closed:
+                if self._closed or cancel.is_set():
                     return
                 self._changes = compare_controls(self._findings, findings)
                 self._findings, self._alerts = findings, alerts

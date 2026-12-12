@@ -40,8 +40,8 @@ with tempfile.TemporaryDirectory() as work:
     ids = {row["control_id"] for row in controls}
     expected = {
         f"{prefix}-{index:03d}"
-        for prefix, total in (("NET", 3), ("DNS", 4), ("EXT", 3), ("HST", 2),
-                              ("BRW", 12), ("LNX", 5), ("WIN", 6))
+        for prefix, total in (("NET", 5), ("DNS", 4), ("EXT", 3), ("HST", 2),
+                              ("BRW", 13), ("LNX", 11), ("WIN", 11))
         for index in range(1, total + 1)
     }
     assert ids == expected and len(controls) == len(ids)
@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as work:
     assert not list(Path(work).iterdir()), "Default audit wrote files"
     invalid = subprocess.run([exe, "--gui", "--strict"], capture_output=True, timeout=30)
     assert invalid.returncode == 2
-    print("Packaged strict CLI, 35 control IDs and no default output files passed")
+    print("Packaged strict CLI, 49 control IDs and no default output files passed")
 
 process = subprocess.Popen(
     [exe, "--gui", "--redact", "--no-browser"],

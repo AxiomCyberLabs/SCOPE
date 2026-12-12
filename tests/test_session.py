@@ -25,15 +25,21 @@ def test_compare_excludes_raw_identifiers():
     changes = compare_controls([finding()], [finding(CheckOutcome.REVIEW)])
     assert changes == [{
         "control_id": "HST-001",
-        "before": {"outcome": "INFO", "severity": "INFO", "execution": "COMPLETED"},
-        "after": {"outcome": "REVIEW", "severity": "INFO", "execution": "COMPLETED"},
+        "before": {
+            "outcome": "INFO", "severity": "INFO", "execution": "COMPLETED",
+            "selected": True, "reason_code": "OBSERVED",
+        },
+        "after": {
+            "outcome": "REVIEW", "severity": "INFO", "execution": "COMPLETED",
+            "selected": True, "reason_code": "OBSERVED",
+        },
     }]
 
 
 def test_session_keeps_previous_report_until_completion():
     release = threading.Event()
 
-    def runner(progress):
+    def runner(progress, cancel_event=None):
         progress(0, 1)
         release.wait(3)
         progress(1, 1)
@@ -58,7 +64,7 @@ def test_session_keeps_previous_report_until_completion():
 
 
 def test_failed_audit_keeps_previous_report():
-    def runner(progress):
+    def runner(progress, cancel_event=None):
         raise RuntimeError("private diagnostic")
 
     session = AuditSession([finding()], [], runner=runner, redaction_locked=False)
@@ -70,7 +76,7 @@ def test_failed_audit_keeps_previous_report():
 
 
 def test_history_is_bounded():
-    def runner(progress):
+    def runner(progress, cancel_event=None):
         return [finding()], []
 
     session = AuditSession([finding()], [], runner=runner, redaction_locked=False)
@@ -85,7 +91,7 @@ def test_closed_session_drops_references_and_rejects_late_results():
     release = threading.Event()
     finished = threading.Event()
 
-    def runner(progress):
+    def runner(progress, cancel_event=None):
         entered.set()
         release.wait(3)
         progress(1, 1)

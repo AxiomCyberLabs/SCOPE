@@ -54,7 +54,7 @@ def _demo_findings() -> list[Finding]:
 
 
 def _start_server(*, locked: bool = False) -> tuple[DashboardServer, threading.Thread]:
-    def runner(progress):
+    def runner(progress, cancel_event=None):
         progress(0, 2)
         time.sleep(0.7)
         progress(1, 2)
@@ -191,6 +191,7 @@ def main() -> None:
             expect(desktop.locator("#categoryCoverage")).to_contain_text("Network")
             assert desktop.locator("#findingCount").inner_text() == "(6)"
             expect(desktop.locator("#privacyState")).to_have_text("Sensitive values hidden")
+            expect(desktop.locator("#sessionRemaining")).to_contain_text("Session time remaining:")
             assert desktop.get_by_text("203.0.113.44").count() == 0
             desktop.screenshot(path=str(SCREENSHOTS / "scope-desktop-1440.png"), full_page=True)
 

@@ -16,5 +16,5 @@ memory. Baseline imports are processed in the browser. SCOPE creates no
 report file by default. You decide whether to export, print or share a
 report. Files you create remain under your control.
 
-For questions about SCOPE, see the [repository support page](https://github.com/CipherGreyLabs/SCOPE/issues).
+For questions about SCOPE, see the [repository support page](https://github.com/AxiomCyberLabs/SCOPE/issues).
 Keep personal information and audit records out of public issues.

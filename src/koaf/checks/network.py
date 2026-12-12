@@ -6,7 +6,7 @@ import ipaddress
 import json
 import re
 
-from koaf.models import CheckOutcome, ExecutionState, Finding, Severity
+from koaf.models import CheckOutcome, ExecutionState, Finding, ReasonCode, Severity
 from koaf.shell import run_cmd
 
 
@@ -78,6 +78,11 @@ def _check_network_text() -> list[Finding]:
             ),
             details=(
                 "Interface-name heuristic only; no conclusion about VPN operation."
+            ),
+            reason_code=(
+                ReasonCode.COMMAND_UNAVAILABLE if vpn_detected is None
+                else ReasonCode.NOT_OBSERVED if not vpn_detected
+                else ReasonCode.OBSERVED
             ),
         )
     )

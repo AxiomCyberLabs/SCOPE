@@ -1,6 +1,6 @@
-# SCOPE v0.2.1 release candidate
+# SCOPE v0.2.2 release candidate
 
-This is the qualification checklist for the existing 0.2.1 package version.
+This is the qualification checklist for the existing 0.2.2 package version.
 A release candidate is an exact main commit and its tested CI artifacts, not a
 new version number, a public tag or a stable release.
 
@@ -51,7 +51,7 @@ collide. Their content must remain unchanged.
   uploaded bytes and then publishes a prerelease if publication was enabled.
   Supply the successful main CI run ID shown in its Actions URL.
 
-For v0.2.1 publication, require trusted timestamped Authenticode on the exact
+For v0.2.2 publication, require trusted timestamped Authenticode on the exact
 tested and attested desktop executable, console client and installer. Record
 the Defender Antivirus and SmartScreen results separately on a clean Windows
 standard account for both the portable download and installer. Preserve Mark

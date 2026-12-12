@@ -145,7 +145,7 @@ def test_gui_cli_uses_local_first_engine_and_no_file_logging(monkeypatch):
             return None
 
     class FakeEngine:
-        def __init__(self, logger, external_enabled=False):
+        def __init__(self, logger, external_enabled=False, **_kwargs):
             observed["external_enabled"] = external_enabled
 
         def run(self):
@@ -172,7 +172,7 @@ def test_audit_post_requires_origin_action_and_session():
     entered = threading.Event()
     release = threading.Event()
 
-    def runner(progress):
+    def runner(progress, cancel_event=None):
         entered.set()
         progress(0, 1)
         release.wait(5)

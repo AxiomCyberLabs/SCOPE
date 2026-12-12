@@ -17,7 +17,7 @@ from koaf.logger import setup_logger
 
 WINDOW_PREFIX = "SCOPE — "
 _ERROR_ALREADY_EXISTS = 183
-_INSTANCE_NAME = "CipherGreyLabs.SCOPE.Desktop"
+_INSTANCE_NAME = "AxiomCyberLabs.SCOPE.Desktop"
 _BG = "#091923"
 _PANEL = "#102b3c"
 _PANEL_ALT = "#0d2230"
@@ -377,7 +377,7 @@ def _prepare_windows_process() -> None:  # pragma: no cover
         pass
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "CipherGreyLabs.SCOPE"
+            "AxiomCyberLabs.SCOPE"
         )
     except (AttributeError, OSError):
         pass

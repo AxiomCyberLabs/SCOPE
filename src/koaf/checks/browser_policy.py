@@ -6,7 +6,7 @@ import platform
 from pathlib import Path
 
 from koaf.checks.firefox import _local_path, _read_prefs
-from koaf.models import CheckOutcome, ExecutionState, Finding, Severity
+from koaf.models import CheckOutcome, ExecutionState, Finding, ReasonCode, Severity
 
 _SOURCES = (
     ("BRW-010", "Chrome managed policy", r"SOFTWARE\Policies\Google\Chrome",
@@ -88,6 +88,7 @@ def check_browser_policy() -> list[Finding]:
                 "Browser", title, "Policy source unreadable", Severity.INFO,
                 "The local policy source could not be inspected.",
                 control_id=cid, outcome=CheckOutcome.UNKNOWN, execution=ExecutionState.ERROR,
+                reason_code=ReasonCode.SOURCE_UNREADABLE,
             ))
             continue
         findings.append(Finding(
@@ -98,5 +99,38 @@ def check_browser_policy() -> list[Finding]:
             "cloud policy and effective settings are not established.",
             evidence=", ".join(sorted(found)), control_id=cid,
             outcome=CheckOutcome.INFO if found else CheckOutcome.UNKNOWN,
+            reason_code=ReasonCode.OBSERVED if found else ReasonCode.POLICY_ABSENT,
         ))
     return findings
+
+
+def check_chromium_policy() -> list[Finding]:
+    names = (
+        "DnsOverHttpsMode", "SafeBrowsingProtectionLevel", "WebRtcIPHandlingPolicy"
+    )
+    try:
+        if platform.system() == "Windows":
+            found = _windows_values(r"SOFTWARE\Policies\Google\Chrome", names)
+        else:
+            found = _linux_values(
+                ("/etc/opt/chromium/policies/managed",), names
+            )
+    except (OSError, ValueError, UnicodeError):
+        return [Finding(
+            "Browser", "Chromium selected policy", "Policy source unreadable",
+            Severity.INFO,
+            "The local Chromium policy source could not be inspected.",
+            control_id="BRW-013", outcome=CheckOutcome.UNKNOWN,
+            execution=ExecutionState.ERROR,
+            reason_code=ReasonCode.SOURCE_UNREADABLE,
+        )]
+    return [Finding(
+        "Browser", "Chromium selected policy",
+        "Selected policy keys present" if found else "No selected policy keys found",
+        Severity.INFO,
+        "Presence of selected Chromium policies only. Browser installation, "
+        "precedence and effective settings are not established.",
+        evidence=", ".join(sorted(found)), control_id="BRW-013",
+        outcome=CheckOutcome.INFO if found else CheckOutcome.UNKNOWN,
+        reason_code=ReasonCode.OBSERVED if found else ReasonCode.POLICY_ABSENT,
+    )]

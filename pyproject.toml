@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
-    {name = "CipherGreyLabs"}
+    {name = "AxiomCyberLabs"}
 ]
 keywords = ["windows", "linux", "privacy", "opsec", "audit", "security"]
 classifiers = [
@@ -32,8 +32,8 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/CipherGreyLabs/SCOPE"
-Issues = "https://github.com/CipherGreyLabs/SCOPE/issues"
+Repository = "https://github.com/AxiomCyberLabs/SCOPE"
+Issues = "https://github.com/AxiomCyberLabs/SCOPE/issues"
 
 [project.optional-dependencies]
 dev = [

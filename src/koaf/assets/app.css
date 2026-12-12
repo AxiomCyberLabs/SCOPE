@@ -214,3 +214,5 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 
 #baselineInput { display:block; max-width:100%; margin:8px 0; font:inherit; font-size:12px; }
 @media print { #baselineInput, #clearBaseline, label[for="baselineInput"] { display:none !important; } }
+.session-expiring { color:#ffb4b4 !important; }
+.drop-active { outline:2px dashed #5fe5f1; outline-offset:4px; }

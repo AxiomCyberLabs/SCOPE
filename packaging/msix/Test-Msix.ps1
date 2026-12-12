@@ -17,7 +17,7 @@ $principal = [Security.Principal.WindowsPrincipal]::new(
 )
 $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if ($RequireStandardUser -and $elevated) { throw 'Run this test from a standard user session.' }
-$scope = 'CipherGreyLabs.SCOPE.Test'
+$scope = 'AxiomCyberLabs.SCOPE.Test'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $pythonPath = (Resolve-Path -LiteralPath $Python).Path
 $packagePath = (Resolve-Path -LiteralPath $Package).Path

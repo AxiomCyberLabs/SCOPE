@@ -285,10 +285,10 @@ jobs:
           $gui = (Get-Item release-windows/scope-windows-x64.exe).VersionInfo
           $cli = (Get-Item release-windows/scope-cli-x64.exe).VersionInfo
           $version = python packaging/verify_release.py --version
-          if ($gui.ProductName -cne 'SCOPE' -or $gui.CompanyName -cne 'CipherGreyLabs' -or
+          if ($gui.ProductName -cne 'SCOPE' -or $gui.CompanyName -cne 'AxiomCyberLabs' -or
               $gui.FileVersion -cne $version -or $gui.ProductVersion -cne $version -or
               $gui.OriginalFilename -cne 'scope-windows-x64.exe' -or
-              $cli.ProductName -cne 'SCOPE' -or $cli.CompanyName -cne 'CipherGreyLabs' -or
+              $cli.ProductName -cne 'SCOPE' -or $cli.CompanyName -cne 'AxiomCyberLabs' -or
               $cli.FileVersion -cne $version -or $cli.ProductVersion -cne $version -or
               $cli.OriginalFilename -cne 'scope-cli-x64.exe') {
             throw 'Windows executable version resource does not match the release'
@@ -314,7 +314,7 @@ jobs:
           }
           $setup = (Get-Item release-windows/SCOPE-Setup-x64.exe).VersionInfo
           if ($setup.ProductName.Trim() -cne 'SCOPE' -or
-              $setup.CompanyName.Trim() -cne 'CipherGreyLabs' -or
+              $setup.CompanyName.Trim() -cne 'AxiomCyberLabs' -or
               $setup.FileVersion.Trim() -cne "$version.0" -or
               $setup.ProductVersion.Trim() -cne $version -or
               $setup.OriginalFilename.Trim() -cne 'SCOPE-Setup-x64.exe') {

@@ -14,8 +14,7 @@ SCOPE is a read-only Windows and Linux assessment tool with a local browser dash
 
 ## Later
 
-- Expand read-only endpoint and policy checks where reliable evidence is available.
-- Add scoped control mappings and machine-readable interoperability exports.
-- Rename the repository and check package name availability before distribution.
+- Obtain an independent security review before a stable release.
+- Add scoped external-standard mappings only where the mapping remains accurate across supported releases.
 
 The original KOAF snapshot remains in Git history. Do not treat successful CI as a certification of system security or anonymity.

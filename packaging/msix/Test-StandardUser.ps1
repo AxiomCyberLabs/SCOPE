@@ -15,7 +15,7 @@ $principal = [Security.Principal.WindowsPrincipal]::new(
 if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'The packaged collector test requires a standard user.'
 }
-$identity = 'CipherGreyLabs.SCOPE.Test'
+$identity = 'AxiomCyberLabs.SCOPE.Test'
 Write-Output 'SCOPE_STAGE_TOKEN'
 try {
     Write-Output 'SCOPE_STAGE_INSTALL'

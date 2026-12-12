@@ -69,6 +69,7 @@
 
         <section class="panel audit-session" aria-label="Audit status">
           <div id="auditStatus" role="status">Loading audit…</div>
+          <p id="sessionRemaining" class="helper-text" role="timer">Session time remaining: –</p>
           <progress id="auditProgress" aria-label="Completed audit groups" hidden></progress>
         </section>
 
@@ -147,7 +148,7 @@
               <div id="historyList"></div>
             </section>
             <section class="panel panel-compact">
-              <h2>Compare saved report</h2>
+                <h2 id="baselineHeading">Compare saved report</h2>
               <p class="helper-text">Select an exported redacted SCOPE report. Only control states are retained in this page.</p>
               <label for="baselineInput">Baseline JSON</label>
               <input id="baselineInput" type="file" accept=".json,application/json">

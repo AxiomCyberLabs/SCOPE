@@ -21,6 +21,9 @@ def test_finding_to_dict_serializes_severity_value():
         "execution": "COMPLETED",
         "selected": True,
         "details": "Only link-local IPv6 addresses were detected.",
+        "reason_code": "OBSERVED",
+        "collector": "",
+        "evidence_type": "",
         "evidence": "fe80::1",
     }
 

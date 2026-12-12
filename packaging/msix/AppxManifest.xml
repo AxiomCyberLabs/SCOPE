@@ -8,7 +8,7 @@
   <Identity Name="IDENTITY" Publisher="PUBLISHER" Version="0.0.0.0" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>SCOPE</DisplayName>
-    <PublisherDisplayName>CipherGreyLabs</PublisherDisplayName>
+    <PublisherDisplayName>AxiomCyberLabs</PublisherDisplayName>
     <Description>Local security configuration and privacy assessment.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
