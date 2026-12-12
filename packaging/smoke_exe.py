@@ -23,7 +23,7 @@ report = subprocess.run(
 )
 data = json.loads(report.stdout)
 assert data["tool"] == "SCOPE" and data["redacted"]
-assert data["schema_version"] == "1.0"
+assert data["schema_version"] == "1.1"
 assert all(f["execution"] == "SKIPPED" for f in data["findings"]
            if f["control_id"].startswith("EXT-"))
 
