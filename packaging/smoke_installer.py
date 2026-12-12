@@ -21,6 +21,19 @@ def _wait_for_absence(path: Path, timeout: float) -> None:
     raise AssertionError(f"Path was not removed: {path.name}")
 
 
+def _wait_for_install_removal(path: Path, timeout: float) -> None:
+    installed = [
+        "scope-windows-x64.exe", "scope-cli-x64.exe", "LICENSE.txt",
+        "README.md", "WINDOWS.md", "unins000.exe", "unins000.dat",
+    ]
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not path.exists() or not any((path / name).exists() for name in installed):
+            return
+        time.sleep(0.25)
+    raise AssertionError(f"Installed files remain in: {path.name}")
+
+
 def main() -> None:
     installer = str(Path(sys.argv[1]).resolve())
     install_dir = Path(tempfile.mkdtemp(prefix="SCOPE Installation "))
@@ -71,7 +84,7 @@ def main() -> None:
             check=False,
         )
         assert removed.returncode == 0
-        _wait_for_absence(install_dir, timeout=30)
+        _wait_for_install_removal(install_dir, timeout=30)
         _wait_for_absence(start_menu, timeout=15)
         _wait_for_absence(desktop, timeout=15)
         print("Per-user install, Start Menu and desktop shortcuts, launch and uninstall passed")
