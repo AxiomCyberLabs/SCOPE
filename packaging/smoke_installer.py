@@ -75,7 +75,10 @@ def main() -> None:
             time.sleep(0.25)
         assert running, "Installer shortcut did not launch SCOPE"
         _close_window()
-        time.sleep(1)
+        deadline = time.monotonic() + 30
+        while _windows() and time.monotonic() < deadline:
+            time.sleep(0.25)
+        assert not _windows(), "SCOPE window remained open before uninstall"
 
         uninstaller = install_dir / "unins000.exe"
         assert uninstaller.is_file()
