@@ -31,7 +31,8 @@ def _wait_for_install_removal(path: Path, timeout: float) -> None:
         if not path.exists() or not any((path / name).exists() for name in installed):
             return
         time.sleep(0.25)
-    raise AssertionError(f"Installed files remain in: {path.name}")
+    remaining = [name for name in installed if (path / name).exists()]
+    raise AssertionError(f"Installed files remain: {remaining}")
 
 
 def main() -> None:
