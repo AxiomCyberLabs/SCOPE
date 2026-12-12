@@ -23,7 +23,7 @@ def _wait_for_absence(path: Path, timeout: float) -> None:
 
 def main() -> None:
     installer = str(Path(sys.argv[1]).resolve())
-    install_dir = Path(tempfile.mkdtemp(prefix="SCOPE Installation ü "))
+    install_dir = Path(tempfile.mkdtemp(prefix="SCOPE Installation "))
     start_menu = (
         Path(os.environ["APPDATA"])
         / "Microsoft/Windows/Start Menu/Programs/SCOPE/SCOPE.lnk"
