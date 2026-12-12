@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/brand/github-readme-mobile.png">
-  <img src="docs/brand/github-readme.png" alt="SCOPE by CipherGreyLabs. Inspect, assess, report.">
+  <img src="docs/brand/github-readme.png" alt="SCOPE by AxiomCyberLabs. Read-only security and privacy assessment for Windows and Linux.">
 </picture>
 
 SCOPE is a read-only security and privacy assessment tool for Windows and Linux. It is intended for security practitioners, IT administrators and anyone reviewing their own workstation. Use it to spot DNS or browser policy drift, review endpoint settings, and compare two local assessments. Its 35 controls span both platforms. Each run distinguishes observed settings, unavailable evidence and controls that do not apply.
