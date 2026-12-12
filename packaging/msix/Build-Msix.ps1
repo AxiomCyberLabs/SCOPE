@@ -35,7 +35,7 @@ if (-not $SdkBin) {
 if (-not $SdkBin) { throw 'Windows SDK MakeAppx.exe is required.' }
 $makeappx = Join-Path (Resolve-Path -LiteralPath $SdkBin) 'makeappx.exe'
 if ($TestIdentity) {
-    $IdentityName = 'CipherGreyLabs.SCOPE.Test'
+    $IdentityName = 'AxiomCyberLabs.SCOPE.Test'
     $Publisher = 'CN=SCOPE MSIX Test'
 }
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SCOPE audit report 1.0",
+  "title": "SCOPE audit report 1.1",
   "description": "Shared CLI and local dashboard report shape. Optional dashboard metadata is described below. Structural validation does not establish semantic accuracy.",
   "type": "object",
   "properties": {
@@ -8,7 +8,10 @@
       "const": "SCOPE"
     },
     "schema_version": {
-      "const": "1.0"
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
     },
     "version": {
       "type": "string"
@@ -24,6 +27,12 @@
         },
         "external_enabled": {
           "type": "boolean"
+        },
+        "python_version": {
+          "type": "string"
+        },
+        "os_version": {
+          "type": "string"
         }
       },
       "required": [
@@ -167,6 +176,46 @@
     },
     "external_enabled": {
       "type": "boolean"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "catalog_version": {
+      "type": "string"
+    },
+    "state_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "collector_errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "collector": {
+            "type": "string"
+          },
+          "control_id": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "collector",
+          "control_id",
+          "reason_code"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -232,6 +281,31 @@
         },
         "evidence": {
           "type": "string"
+        },
+        "reason_code": {
+          "enum": [
+            "OBSERVED",
+            "NOT_OBSERVED",
+            "LOOKUP_SKIPPED",
+            "COLLECTOR_FAILED",
+            "COLLECTOR_CONFLICT",
+            "COMMAND_UNAVAILABLE",
+            "PERMISSION_DENIED",
+            "SOURCE_UNREADABLE",
+            "PROFILE_NOT_FOUND",
+            "PROFILE_AMBIGUOUS",
+            "POLICY_ABSENT",
+            "VALUE_UNRECOGNIZED",
+            "NOT_APPLICABLE",
+            "NOT_SELECTED",
+            "NO_OBSERVATION"
+          ]
+        },
+        "collector": {
+          "type": "string"
+        },
+        "evidence_type": {
+          "type": "string"
         }
       },
       "required": [
@@ -244,7 +318,10 @@
         "execution",
         "selected",
         "details",
-        "evidence"
+        "evidence",
+        "reason_code",
+        "collector",
+        "evidence_type"
       ],
       "additionalProperties": false
     },

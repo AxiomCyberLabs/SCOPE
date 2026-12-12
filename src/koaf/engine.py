@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import platform
+import threading
+import time
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 from koaf import windows
 from koaf.assessment import effective_outcome, primary_controls, summarize_coverage
@@ -14,21 +17,36 @@ from koaf.checks import (
     check_network,
     linux_security,
 )
-from koaf.checks.browser_policy import check_browser_policy
+from koaf.checks.browser_policy import check_browser_policy, check_chromium_policy
 from koaf.checks.dns import check_dns_policy
+from koaf.checks.linux_posture import check_linux_posture
+from koaf.checks.system_context import check_system_context
+from koaf.checks.windows_posture import check_windows_posture
 from koaf.controls import normalize_group
-from koaf.models import CheckOutcome, ExecutionState, Finding, Severity
+from koaf.models import CheckOutcome, ExecutionState, Finding, ReasonCode, Severity
 
 
 class AuditEngine:
-    def __init__(self, logger, external_enabled: bool = False):
+    def __init__(self, logger, external_enabled: bool = False, *,
+                 selected_groups: set[str] | None = None,
+                 cancel_event: threading.Event | None = None):
         self.logger = logger
         self.external_enabled = external_enabled
+        self.selected_groups = selected_groups
+        self.cancel_event = cancel_event or threading.Event()
+        self.last_duration_ms = 0
+
+    def cancelled(self) -> bool:
+        return self.cancel_event.is_set()
 
     def run(
         self, progress: Callable[[int, int], None] | None = None,
+        cancel_event: threading.Event | None = None,
     ) -> tuple[list[Finding], list[Finding]]:
         self.logger.info("Starting SCOPE audit")
+        if cancel_event is not None:
+            self.cancel_event = cancel_event
+        started = time.monotonic()
 
         findings: list[Finding] = []
 
@@ -43,38 +61,73 @@ class AuditEngine:
             ("firefox", check_firefox, native),
             ("browser_policy", check_browser_policy, native),
             ("dns_policy", windows.check_dns_policy if win else check_dns_policy, native),
+            ("system_context", check_system_context, native),
             ("windows", windows.check_endpoint, win),
             ("windows_security", windows.check_platform_security, win),
+            ("windows_posture", check_windows_posture, win),
             ("linux_security", linux_security.check_endpoint, system == "Linux"),
+            ("linux_posture", check_linux_posture, system == "Linux"),
+            ("chromium_policy", check_chromium_policy, native),
         ]
 
         if progress:
             progress(0, len(checks))
-        for index, (group, check, applicable) in enumerate(checks, start=1):
+
+        def run_group(item):
+            index, (group, check, applicable) = item
+            selected = applicable and (
+                self.selected_groups is None or group in self.selected_groups
+            )
             if not applicable:
-                findings.extend(normalize_group(group, [], applicable=False))
-                if progress:
-                    progress(index, len(checks))
-                continue
+                return index, normalize_group(group, [], applicable=False)
+            if not selected:
+                return index, normalize_group(group, [], skipped=True)
+            if self.cancelled():
+                return index, []
             try:
-                findings.extend(normalize_group(
+                rows = normalize_group(
                     group, check(),
                     skipped=group == "external" and not self.external_enabled,
-                ))
+                )
+                return index, rows
             except Exception as exc:
-                findings.extend(normalize_group(group, [], failed=True))
-                findings.append(Finding(
+                diagnostic = Finding(
                     category="Engine", title=f"{group} collector failed",
                     status=str(exc), severity=Severity.INFO,
                     outcome=CheckOutcome.UNKNOWN, execution=ExecutionState.ERROR,
                     details="Collector failed; its planned controls remain unassessed.",
-                    sensitive=True,
-                ))
-            if progress:
-                progress(index, len(checks))
+                    sensitive=True, reason_code=ReasonCode.COLLECTOR_FAILED,
+                    collector=group, evidence_type="diagnostic",
+                )
+                return index, normalize_group(group, [], failed=True) + [diagnostic]
+
+        completed = 0
+        grouped: dict[int, list[Finding]] = {}
+        pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="scope-collector")
+        try:
+            futures = {
+                pool.submit(run_group, item): item[0]
+                for item in enumerate(checks, 1)
+            }
+            for future, index in futures.items():
+                if self.cancelled():
+                    break
+                _, rows = future.result()
+                grouped[index] = rows
+                completed += 1
+                if progress:
+                    progress(completed, len(checks))
+        finally:
+            pool.shutdown(wait=not self.cancelled())
+        if self.cancelled():
+            self.last_duration_ms = round((time.monotonic() - started) * 1000)
+            return [], []
+        for index in range(1, len(checks) + 1):
+            findings.extend(grouped.get(index, []))
 
         correlation = self.correlate(findings)
         correlation.extend(self.score(findings, correlation))
+        self.last_duration_ms = round((time.monotonic() - started) * 1000)
         return findings, correlation
 
     def correlate(self, findings: list[Finding]) -> list[Finding]:
@@ -94,7 +147,7 @@ class AuditEngine:
         provider = control("EXT-002", "External provider classification")
         dns_stub = control("DNS-002", "Local DNS stub resolver")
 
-        if vpn and vpn.status in {"Not detected inside Kali", "No tunnel type observed"}:
+        if vpn and vpn.reason_code == ReasonCode.NOT_OBSERVED:
             alerts.append(
                 Finding(
                     category="Correlation",
@@ -178,7 +231,14 @@ class AuditEngine:
                 )
             )
 
-        if any(f.control_id == "EXT-001" and not f.selected for f in findings):
+        if any(
+            f.control_id == "EXT-001"
+            and (
+                not f.selected
+                or f.reason_code == ReasonCode.LOOKUP_SKIPPED
+            )
+            for f in findings
+        ):
             alerts.append(
                 Finding(
                     category="Correlation",
@@ -197,7 +257,7 @@ class AuditEngine:
             and external.outcome != CheckOutcome.UNKNOWN
             and external.status != "Unable to retrieve"
             and vpn
-            and vpn.status in {"Not detected inside Kali", "No tunnel type observed"}
+            and vpn.reason_code == ReasonCode.NOT_OBSERVED
         ):
             alerts.append(
                 Finding(

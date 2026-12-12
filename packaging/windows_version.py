@@ -18,7 +18,7 @@ Path(sys.argv[1]).write_text(
                     subtype=0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('040904b0', [
-      StringStruct('CompanyName', 'CipherGreyLabs'),
+      StringStruct('CompanyName', 'AxiomCyberLabs'),
       StringStruct('FileDescription', {file_description!r}),
       StringStruct('FileVersion', {product_version!r}),
       StringStruct('InternalName', 'SCOPE'),

@@ -85,7 +85,7 @@ jobs:
           "$RUNNER_TEMP/scope-wheel/bin/python" -m pip install --no-deps dist/*.whl
           "$RUNNER_TEMP/scope-wheel/bin/scope" --version
           "$RUNNER_TEMP/scope-wheel/bin/scope" --audit --json --redact > "$RUNNER_TEMP/scope-report.json"
-          "$RUNNER_TEMP/scope-wheel/bin/python" -c "import json, os; from pathlib import Path; r=json.loads((Path(os.environ['RUNNER_TEMP'])/'scope-report.json').read_text()); assert r['tool']=='SCOPE' and r['redacted'] and r['schema_version']=='1.0'; assert r['assessment']['total_controls']>0"
+          "$RUNNER_TEMP/scope-wheel/bin/python" -c "import json, os; from pathlib import Path; r=json.loads((Path(os.environ['RUNNER_TEMP'])/'scope-report.json').read_text()); assert r['tool']=='SCOPE' and r['redacted'] and r['schema_version']=='1.1'; assert r['assessment']['total_controls']>0"
 
       - name: Audit Python dependencies
         # Audit only this project's dependency graph. Auditing the complete
@@ -285,10 +285,10 @@ jobs:
           $gui = (Get-Item release-windows/scope-windows-x64.exe).VersionInfo
           $cli = (Get-Item release-windows/scope-cli-x64.exe).VersionInfo
           $version = python packaging/verify_release.py --version
-          if ($gui.ProductName -cne 'SCOPE' -or $gui.CompanyName -cne 'CipherGreyLabs' -or
+          if ($gui.ProductName -cne 'SCOPE' -or $gui.CompanyName -cne 'AxiomCyberLabs' -or
               $gui.FileVersion -cne $version -or $gui.ProductVersion -cne $version -or
               $gui.OriginalFilename -cne 'scope-windows-x64.exe' -or
-              $cli.ProductName -cne 'SCOPE' -or $cli.CompanyName -cne 'CipherGreyLabs' -or
+              $cli.ProductName -cne 'SCOPE' -or $cli.CompanyName -cne 'AxiomCyberLabs' -or
               $cli.FileVersion -cne $version -or $cli.ProductVersion -cne $version -or
               $cli.OriginalFilename -cne 'scope-cli-x64.exe') {
             throw 'Windows executable version resource does not match the release'
@@ -314,7 +314,7 @@ jobs:
           }
           $setup = (Get-Item release-windows/SCOPE-Setup-x64.exe).VersionInfo
           if ($setup.ProductName.Trim() -cne 'SCOPE' -or
-              $setup.CompanyName.Trim() -cne 'CipherGreyLabs' -or
+              $setup.CompanyName.Trim() -cne 'AxiomCyberLabs' -or
               $setup.FileVersion.Trim() -cne "$version.0" -or
               $setup.ProductVersion.Trim() -cne $version -or
               $setup.OriginalFilename.Trim() -cne 'SCOPE-Setup-x64.exe') {

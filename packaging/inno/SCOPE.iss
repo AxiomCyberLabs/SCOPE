@@ -2,7 +2,7 @@
 #ifndef MyAppVersion
   #error MyAppVersion must be passed from the SCOPE source version
 #endif
-#define MyAppPublisher "CipherGreyLabs"
+#define MyAppPublisher "AxiomCyberLabs"
 #define MyAppExeName "scope-windows-x64.exe"
 #ifndef SourceDir
   #define SourceDir "..\..\release-windows"
@@ -17,8 +17,8 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-AppPublisherURL=https://github.com/CipherGreyLabs/SCOPE
-AppSupportURL=https://github.com/CipherGreyLabs/SCOPE/issues
+AppPublisherURL=https://github.com/AxiomCyberLabs/SCOPE
+AppSupportURL=https://github.com/AxiomCyberLabs/SCOPE/issues
 DefaultDirName={localappdata}\Programs\SCOPE
 DefaultGroupName=SCOPE
 DisableProgramGroupPage=yes
@@ -38,7 +38,7 @@ RestartApplications=no
 ChangesAssociations=no
 AllowNoIcons=yes
 VersionInfoVersion={#MyAppVersion}.0
-VersionInfoCompany=CipherGreyLabs
+VersionInfoCompany=AxiomCyberLabs
 VersionInfoDescription=SCOPE installer
 VersionInfoProductName=SCOPE
 VersionInfoProductVersion={#MyAppVersion}
@@ -65,4 +65,4 @@ Name: "{autodesktop}\SCOPE"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopic
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch SCOPE"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-Type: dirifempty; Name: "{app}"
+Type: filesandordirs; Name: "{app}"

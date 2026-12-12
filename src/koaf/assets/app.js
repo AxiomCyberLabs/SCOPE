@@ -18,12 +18,38 @@ let deadline = Infinity;
 let expiryTimer;
 let heartbeatTimer;
 let baselineRequest = 0;
+let revealTimer;
+
+function renderSessionTimer() {
+  const node = document.getElementById("sessionRemaining");
+  if (!node || !Number.isFinite(deadline)) return;
+  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  node.textContent = "Session time remaining: " + hours + ":" +
+    String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+  if (!hours && minutes < 5) node.classList.add("session-expiring");
+}
+
+function scheduleRevealHide() {
+  window.clearTimeout(revealTimer);
+  revealTimer = window.setTimeout(async () => {
+    if (!sessionActive() || !state.report || state.report.redacted || state.busy) return;
+    state.busy = true;
+    try { await loadReport(true); }
+    catch { endSession(); return; }
+    finally { state.busy = false; }
+    showToast("Sensitive values hidden after inactivity.");
+  }, 120000);
+}
 
 function endSession() {
   if (session.signal.aborted) return;
   session.abort();
   window.clearTimeout(expiryTimer);
   window.clearInterval(heartbeatTimer);
+  window.clearTimeout(revealTimer);
   window.clearTimeout(toastTimer);
   for (const address of exportUrls) URL.revokeObjectURL(address);
   exportUrls.clear();
@@ -56,6 +82,7 @@ async function sessionFetch(path, options = {}) {
     if (!sessionActive()) throw new Error("Session ended.");
     window.clearTimeout(expiryTimer);
     expiryTimer = window.setTimeout(endSession, deadline - Date.now());
+    renderSessionTimer();
     return response;
   } catch (error) {
     endSession();
@@ -64,6 +91,7 @@ async function sessionFetch(path, options = {}) {
 }
 
 function checkSession() {
+  renderSessionTimer();
   if (sessionActive()) sessionFetch("api/session", {method: "HEAD"}).catch(() => {});
 }
 
@@ -356,7 +384,10 @@ function controlStates(items) {
         (item.selected && item.execution === "NOT_APPLICABLE")) {
       throw new Error("Inconsistent control state.");
     }
-    values.set(item.control_id, [item.outcome, item.severity, item.execution, item.selected].join(" / "));
+    const reason = typeof item.reason_code === "string" ? item.reason_code : "OBSERVED";
+    values.set(item.control_id, [
+      item.outcome, item.severity, item.execution, item.selected, reason
+    ].join(" / "));
   }
   return values;
 }
@@ -389,7 +420,9 @@ document.getElementById("baselineInput").addEventListener("change", async (event
     if (file.size > 2_000_000) throw new Error("Report exceeds the 2 MB import limit.");
     const report = JSON.parse(await file.text());
     if (!sessionActive() || request !== baselineRequest) return;
-    if (report.tool !== "SCOPE" || report.schema_version !== "1.0" ||
+    if (report.tool !== "SCOPE" || !["1.0", "1.1"].includes(report.schema_version) ||
+        (report.catalog_version && state.report.catalog_version &&
+         report.catalog_version !== state.report.catalog_version) ||
         report.redacted !== true || !Array.isArray(report.findings) ||
         report.findings.length > 500) throw new Error("Select a redacted SCOPE JSON report.");
     if (!report.scope || report.scope.platform !== state.report.scope.platform ||
@@ -421,6 +454,29 @@ document.getElementById("clearBaseline").addEventListener("click", () => {
   state.baseline = null;
   renderBaseline();
   setText("baselineStatus", "No baseline selected.");
+});
+
+const dropZone = document.getElementById("baselineHeading");
+for (const eventName of ["dragenter", "dragover"]) {
+  dropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    dropZone.classList.add("drop-active");
+  });
+}
+for (const eventName of ["dragleave", "drop"]) {
+  dropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    dropZone.classList.remove("drop-active");
+  });
+}
+dropZone.addEventListener("drop", (event) => {
+  const file = event.dataTransfer?.files?.[0];
+  if (!file) return;
+  const input = document.getElementById("baselineInput");
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("change", {bubbles: true}));
 });
 
 async function followAudit() {
@@ -471,6 +527,7 @@ document.getElementById("revealButton").addEventListener("click", async () => {
   try {
     await loadReport(!reveal);
     if (!sessionActive()) return;
+    if (reveal) scheduleRevealHide();
     showToast(reveal ? "Sensitive values are visible on this device." : "Sensitive values hidden.");
   } catch {
     endSession();

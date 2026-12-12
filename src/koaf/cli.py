@@ -4,6 +4,8 @@ import argparse
 import json
 import sys
 import unicodedata
+import uuid
+from pathlib import Path
 
 from rich.console import Console
 from rich.panel import Panel
@@ -24,10 +26,13 @@ def parse_args() -> argparse.Namespace:
         description="SCOPE: Security Configuration & Operational Privacy Evaluation.",
     )
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("--audit", action="store_true", help="Run read-only audit mode.")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--audit", action="store_true", help="Run read-only audit mode.")
+    mode.add_argument(
         "--gui", action="store_true", help="Open the local, private interactive audit dashboard."
     )
+    mode.add_argument("--compare", nargs=2, metavar=("BASELINE", "CURRENT"),
+                      help="Compare control states in two SCOPE JSON reports.")
 
     parser.add_argument(
         "--no-browser", action="store_true", help="With --gui, print the local URL only."
@@ -57,6 +62,14 @@ def parse_args() -> argparse.Namespace:
         "--json",
         action="store_true",
         help="Print machine-readable JSON instead of Rich tables.",
+    )
+    parser.add_argument(
+        "--output", type=Path, metavar="PATH",
+        help="Write JSON output to PATH instead of stdout.",
+    )
+    parser.add_argument(
+        "--groups", metavar="LIST",
+        help="Comma-separated collector groups to run in audit mode.",
     )
     privacy = parser.add_mutually_exclusive_group()
     privacy.add_argument(
@@ -152,6 +165,45 @@ def render_json(findings: list[Finding], alerts: list[Finding], redact: bool) ->
     print(json.dumps(build_report(findings, alerts, redact=redact), indent=2))
 
 
+def _states(report: dict) -> dict[str, tuple]:
+    states = {}
+    for row in report.get("findings", []):
+        control_id = row.get("control_id")
+        if not control_id:
+            continue
+        if control_id in states:
+            raise ValueError("Duplicate control ID in report")
+        states[control_id] = (
+            row.get("outcome"), row.get("severity"), row.get("execution"),
+            row.get("selected"), row.get("reason_code", "OBSERVED"),
+        )
+    return states
+
+
+def compare_reports(baseline: dict, current: dict) -> dict:
+    if baseline.get("tool") != "SCOPE" or current.get("tool") != "SCOPE":
+        raise ValueError("Both reports must be SCOPE reports")
+    if baseline.get("schema_version") not in {"1.0", "1.1"} or (
+        current.get("schema_version") not in {"1.0", "1.1"}
+    ):
+        raise ValueError("Unsupported report schema")
+    if baseline.get("catalog_version") and current.get("catalog_version") and (
+        baseline["catalog_version"] != current["catalog_version"]
+    ):
+        raise ValueError("Report control catalogs differ")
+    before, after = _states(baseline), _states(current)
+    changes = []
+    for control_id in sorted(before.keys() | after.keys()):
+        if before.get(control_id) != after.get(control_id):
+            changes.append({
+                "control_id": control_id,
+                "before": list(before[control_id]) if control_id in before else None,
+                "after": list(after[control_id]) if control_id in after else None,
+            })
+    return {"added": sorted(after.keys() - before.keys()),
+            "removed": sorted(before.keys() - after.keys()), "changes": changes}
+
+
 def _audit_exit_code(findings: list[Finding], strict: bool) -> int:
     if not strict:
         return 0
@@ -169,6 +221,21 @@ def _audit_exit_code(findings: list[Finding], strict: bool) -> int:
 def main() -> int:
     args = parse_args()
     console = Console(stderr=args.json)
+    if args.compare:
+        if args.gui or args.audit or args.output:
+            print("--compare cannot be combined with --gui, --audit or --output", file=sys.stderr)
+            return 2
+        try:
+            reports = [
+                json.loads(Path(path).read_text(encoding="utf-8"))
+                for path in args.compare
+            ]
+            result = compare_reports(reports[0], reports[1])
+        except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+            print(f"Could not compare reports: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(result, indent=2))
+        return 0
     if args.strict and args.gui:
         console.print("[red]--strict is available only in CLI audit mode.[/red]")
         return 2
@@ -180,6 +247,12 @@ def main() -> int:
         return 2
     if args.gui and args.json:
         console.print("[red]--gui and --json cannot be combined.[/red]")
+        return 2
+    if args.output and args.gui:
+        console.print("[red]--output requires CLI audit mode.[/red]")
+        return 2
+    if args.groups and not args.audit:
+        console.print("[red]--groups requires --audit.[/red]")
         return 2
 
     if not args.audit and not args.gui:
@@ -206,7 +279,12 @@ def main() -> int:
     external_enabled = args.external
 
     logger.info("Mode selected: AUDIT")
-    engine = AuditEngine(logger, external_enabled=external_enabled)
+    groups = {
+        item.strip() for item in args.groups.split(",") if item.strip()
+    } if args.groups else None
+    engine = AuditEngine(
+        logger, external_enabled=external_enabled, selected_groups=groups
+    )
     findings, alerts = engine.run()
 
     if args.gui:
@@ -225,9 +303,26 @@ def main() -> int:
         return 0
 
     redact = not args.show_sensitive
+    run_id = uuid.uuid4().hex
+    duration_ms = getattr(engine, "last_duration_ms", 0)
     if args.json:
-        render_json(findings, alerts, redact=redact)
+        payload = build_report(
+            findings, alerts, redact=redact, run_id=run_id,
+            duration_ms=duration_ms,
+        )
+        text = json.dumps(payload, indent=2)
+        if args.output:
+            args.output.write_text(text + "\n", encoding="utf-8")
+        else:
+            print(text)
         return _audit_exit_code(findings, args.strict)
+    if args.output:
+        payload = build_report(
+            findings, alerts, redact=redact, run_id=run_id,
+            duration_ms=duration_ms,
+        )
+        text = json.dumps(payload, indent=2)
+        args.output.write_text(text + "\n", encoding="utf-8")
 
     render_table(console, "SCOPE Audit Findings", findings, redact=redact)
 

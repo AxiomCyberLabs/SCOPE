@@ -154,7 +154,11 @@ def test_collector_conflicts_are_order_independent_and_discard_evidence():
     assert findings[0].execution == ExecutionState.ERROR
     assert findings[0].outcome == CheckOutcome.UNKNOWN
     assert "host.local" not in json.dumps(findings[0].to_dict())
-    assert normalize_group("host", [observed, observed])[0] == observed
+    normalized = normalize_group("host", [observed, observed])[0]
+    assert (normalized.status, normalized.outcome, normalized.evidence) == (
+        observed.status, observed.outcome, observed.evidence,
+    )
+    assert normalized.collector == "host"
 
 
 
